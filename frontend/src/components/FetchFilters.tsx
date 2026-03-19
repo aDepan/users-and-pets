@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { useAppTheme } from '../theme-context';
 import { Flex, Box, Button, Input, FormSelect, Text } from '../atoms';
@@ -9,6 +9,7 @@ const countryOptions = countries.map(country => ({
   value: country,
   label: NATIONALITIES[country] ?? country,
 }));
+const MAX_RESULTS = 5000;
 
 type Props = {
   loading: boolean;
@@ -28,6 +29,7 @@ export const FetchFilters: React.FC<Props> = ({
   handleFetchAndSetUsers,
 }) => {
   const { theme, isNarrow } = useAppTheme();
+  const [limitMessage, setLimitMessage] = useState('');
 
   const controlsPanelStyles = useMemo(
     () => ({
@@ -50,6 +52,26 @@ export const FetchFilters: React.FC<Props> = ({
   const buttonContainerStyle = {
     flex: isNarrow ? '1 1 100%' : '1 1 220px',
     minWidth: isNarrow ? '100%' : '220px',
+    marginTop: isNarrow ? '1.25rem' : '2rem',
+  };
+
+  const handleLimitInputChange = (value: string) => {
+    if (!value) {
+      onLimitChange(value);
+      setLimitMessage('');
+      return;
+    }
+
+    const parsed = Number.parseInt(value, 10);
+
+    if (Number.isFinite(parsed) && parsed > MAX_RESULTS) {
+      onLimitChange(String(MAX_RESULTS));
+      setLimitMessage(`Maximum allowed value is ${MAX_RESULTS}.`);
+      return;
+    }
+
+    onLimitChange(value);
+    setLimitMessage('');
   };
 
   return (
@@ -76,7 +98,7 @@ export const FetchFilters: React.FC<Props> = ({
         wrap='wrap'
         style={{
           flexDirection: isNarrow ? 'column' : 'row',
-          alignItems: 'end',
+          alignItems: 'flex-start',
         }}
       >
         <Box style={fieldContainerStyle}>
@@ -97,10 +119,15 @@ export const FetchFilters: React.FC<Props> = ({
             max='5000'
             step='1'
             value={limitInput}
-            onChange={event => onLimitChange(event.target.value)}
+            onChange={event => handleLimitInputChange(event.target.value)}
             placeholder='12'
             labelStyle={{ width: '100%' }}
           />
+          {limitMessage ? (
+            <Text mt='0.5rem' color={theme.colors.danger} fontSize='0.82rem'>
+              {limitMessage}
+            </Text>
+          ) : null}
         </Box>
 
         <Box style={buttonContainerStyle}>
